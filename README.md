@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# مانده — Installment & Cheque Manager
 
-## Getting Started
+مانده‌ی اقساط، چک‌ها و یادآورها با تقویم شمسی. Next.js 16 + shadcn/ui + Drizzle + PostgreSQL.
 
-First, run the development server:
+## راه‌اندازی
 
 ```bash
+# 1. دیتابیس (Docker)
+docker compose up -d
+
+# 2. اعمال اسکیما
+npx drizzle-kit push
+
+# 3. اجرا
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+سپس http://localhost:3000 را باز کنید.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## امکانات
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- **طرح قسطی**: تولید خودکار جدول اقساط ماهانه شمسی؛ سررسید «آخر ماه» برای ماه‌های ۲۹/۳۰/۳۱ روزه درست محاسبه می‌شود. کارمزد سالانه، جریمه دیرکرد، پرداخت جزئی و ویرایش دستی.
+- **چک**: شماره، بانک، گیرنده، مبلغ، سررسید. وضعیت: در انتظار / واگذار به بانک / پاس شده / برگشتی / باطل. چک می‌تواند مستقل باشد یا به یک یا چند قسط متصل شود؛ پاس شدن چک، اقساط متصل را تسویه می‌کند.
+- **تقویم شمسی**: اقساط، چک‌ها و یادآورها روی هم؛ رنگ‌بندی وضعیت؛ کلیک روی هر روز، تعهدات همان روز.
+- **یادآور**: سررسیدهای ۱/۳/۷ روز آینده، معوقات و پیگیری چک برگشتی + یادآور سفارشی.
+- **داشبورد**: جمع سررسید ماه، تفکیک قسط/چک، معوقات، پیشِ روی ۷/۳۰ روز، نقدینگی لازم تا پایان ماه.
 
-## Learn More
+## ساختار
 
-To learn more about Next.js, take a look at the following resources:
+- `db/schema.ts` — جداول: plans، payments، cheques، cheque_links (چک↔قسط چند‌به‌چند)، custom_reminders
+- `app/actions/` — Server Actions
+- `lib/jalali.ts` — تبدیل و محاسبات تقویم شمسی (بر پایه jalaali-js)
+- `lib/data.ts` — کوئری‌های داشبورد/تقویم/یادآور
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+اتصال دیتابیس در `.env` (پیش‌فرض: پورت ۵۴۳۳).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+مبالغ به تومان ذخیره می‌شوند.
