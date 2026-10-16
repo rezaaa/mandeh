@@ -37,18 +37,18 @@ export default async function PlanDetailPage({
   const pct = totalAmount ? Math.round((paidAmount / totalAmount) * 100) : 0;
 
   return (
-    <div className="space-y-6 pb-20 md:pb-0">
+    <div className="stagger space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <Link
             href="/plans"
-            className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+            className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/30 hover:text-primary"
           >
-            <ArrowRight className="size-4" />
+            <ArrowRight className="size-3.5" />
             همه طرح‌ها
           </Link>
-          <h1 className="text-3xl font-black tracking-tight mt-2">{plan.title}</h1>
-          <p className="text-sm text-muted-foreground mt-1">
+          <h1 className="font-display mt-3 text-5xl font-bold leading-tight">{plan.title}</h1>
+          <p className="mt-1 text-sm leading-7 text-muted-foreground">
             دریافت وام در {formatJMonth(plan.startJYear, plan.startJMonth)} ·{" "}
             دوره {toFaDigits(plan.installmentCount)} ماهه · سررسید{" "}
             {plan.dueDay === 31 ? "آخر هر ماه" : `${toFaDigits(plan.dueDay)} هر ماه`}
@@ -81,46 +81,48 @@ export default async function PlanDetailPage({
         </div>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
-          <CardContent className="pt-4">
+      <section className="surface-hero rounded-3xl p-5 md:p-6">
+        <div className="grid gap-5 sm:grid-cols-3">
+          <div>
             <div className="text-xs text-muted-foreground">کل مبلغ</div>
-            <div className="text-lg font-black tabular-fa mt-1">
+            <div className="mt-1.5 text-xl font-black tabular-fa">
               {formatMoney(totalAmount)}
             </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-4">
+          </div>
+          <div>
             <div className="text-xs text-muted-foreground">پرداخت‌شده</div>
-            <div className="text-lg font-black tabular-fa mt-1 text-emerald-700">
+            <div className="mt-1.5 text-xl font-black text-emerald-300 tabular-fa">
               {formatMoney(paidAmount)}
             </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-4">
-            <div className="flex justify-between text-xs text-muted-foreground">
-              <span>پیشرفت</span>
-              <span className="tabular-fa">٪{toFaDigits(pct)}</span>
+          </div>
+          <div>
+            <div className="text-xs text-muted-foreground">مانده</div>
+            <div className="mt-1.5 text-xl font-black text-primary tabular-fa">
+              {formatMoney(totalAmount - paidAmount)}
             </div>
-            <Progress value={pct} className="mt-3" />
-          </CardContent>
-        </Card>
-      </div>
+          </div>
+        </div>
+        <div className="mt-6 space-y-2">
+          <div className="flex justify-between text-xs text-muted-foreground">
+            <span>پیشرفت پرداخت</span>
+            <span className="font-bold text-foreground/85 tabular-fa">٪{toFaDigits(pct)}</span>
+          </div>
+          <Progress value={pct} />
+        </div>
+      </section>
 
-      <Card>
-        <CardContent className="pt-2 overflow-x-auto">
+      <Card className="py-2">
+        <CardContent className="overflow-x-auto px-2 md:px-3">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="text-right">قسط</TableHead>
-                <TableHead className="text-right">سررسید</TableHead>
-                <TableHead className="text-right">مبلغ</TableHead>
-                <TableHead className="text-right">پرداختی</TableHead>
-                <TableHead className="text-right">وضعیت</TableHead>
-                <TableHead className="text-right">چک</TableHead>
-                <TableHead className="text-left">عملیات</TableHead>
+                <TableHead className="text-right text-xs text-muted-foreground">قسط</TableHead>
+                <TableHead className="text-right text-xs text-muted-foreground">سررسید</TableHead>
+                <TableHead className="text-right text-xs text-muted-foreground">مبلغ</TableHead>
+                <TableHead className="text-right text-xs text-muted-foreground">پرداختی</TableHead>
+                <TableHead className="text-right text-xs text-muted-foreground">وضعیت</TableHead>
+                <TableHead className="text-right text-xs text-muted-foreground">چک</TableHead>
+                <TableHead className="text-left text-xs text-muted-foreground">عملیات</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -129,13 +131,17 @@ export default async function PlanDetailPage({
                 return (
                   <TableRow
                     key={p.id}
-                    className={status === "overdue" ? "bg-red-50/60" : undefined}
+                    className={
+                      status === "overdue"
+                        ? "bg-red-500/[0.06] hover:bg-red-500/10"
+                        : "hover:bg-white/[0.03]"
+                    }
                   >
                     <TableCell className="font-medium">
                       {p.isAnnualFee ? (
                         <Badge
                           variant="outline"
-                          className="bg-amber-50 text-amber-800 border-amber-200"
+                          className="border-orange-400/25 bg-orange-400/10 text-orange-200"
                         >
                           کارمزد سالانه
                         </Badge>
@@ -148,8 +154,8 @@ export default async function PlanDetailPage({
                         </span>
                       )}
                     </TableCell>
-                    <TableCell>{formatJDate(p.dueDate)}</TableCell>
-                    <TableCell className="tabular-fa">{formatMoney(p.amount)}</TableCell>
+                    <TableCell className="text-foreground/80">{formatJDate(p.dueDate)}</TableCell>
+                    <TableCell className="font-medium tabular-fa">{formatMoney(p.amount)}</TableCell>
                     <TableCell className="tabular-fa">
                       {p.paidAmount > 0 ? formatMoney(p.paidAmount) : "—"}
                     </TableCell>
@@ -158,7 +164,7 @@ export default async function PlanDetailPage({
                     </TableCell>
                     <TableCell>
                       {p.chequeLinks.length > 0 ? (
-                        <span className="inline-flex items-center gap-1 text-xs text-sky-700">
+                        <span className="inline-flex items-center gap-1 text-xs text-sky-300">
                           <Banknote className="size-3.5" />
                           {p.chequeLinks
                             .map((l) => l.cheque.chequeNumber)

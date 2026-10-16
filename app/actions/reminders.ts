@@ -1,4 +1,5 @@
 "use server";
+import { requireAuth } from "@/lib/auth";
 
 import { db } from "@/db";
 import { customReminders } from "@/db/schema";
@@ -10,6 +11,7 @@ function revalidateAll() {
 }
 
 export async function createReminder(formData: FormData) {
+  await requireAuth();
   const title = String(formData.get("title") ?? "").trim();
   const dueDate = String(formData.get("dueDate") ?? "");
   const note = String(formData.get("note") ?? "").trim() || null;
@@ -23,12 +25,14 @@ export async function createReminder(formData: FormData) {
 }
 
 export async function toggleReminder(id: number, done: boolean) {
+  await requireAuth();
   await db.update(customReminders).set({ done }).where(eq(customReminders.id, id));
   revalidateAll();
   return { ok: true };
 }
 
 export async function deleteReminder(id: number) {
+  await requireAuth();
   await db.delete(customReminders).where(eq(customReminders.id, id));
   revalidateAll();
   return { ok: true };

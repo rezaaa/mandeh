@@ -1,4 +1,5 @@
 "use server";
+import { requireAuth } from "@/lib/auth";
 
 import { db } from "@/db";
 import { plans, payments } from "@/db/schema";
@@ -6,72 +7,20 @@ import { asc, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { addJMonths, clampDay, jalaliToISO } from "@/lib/jalali";
 import { parseMoney } from "@/lib/format";
+import {
+  buildInstallmentAmounts,
+  buildMonthlySlots,
+  calculateInterestRate,
+  type CalculationMode,
+  type ScheduleAmountMode,
+} from "@/lib/loan-calculations";
 
 function revalidateAll() {
   revalidatePath("/", "layout");
 }
 
-type CalculationMode = "payment" | "rate";
-type ScheduleAmountMode = CalculationMode | "submitted";
-
 function parseCalculationMode(value: FormDataEntryValue | null): CalculationMode {
   return value === "rate" ? "rate" : "payment";
-}
-
-function buildInstallmentAmounts(
-  principal: number,
-  paymentCount: number,
-  fallbackInstallmentAmount: number,
-  interestRate: number,
-  calculationMode: ScheduleAmountMode,
-) {
-  if (
-    (calculationMode === "rate" || calculationMode === "submitted") &&
-    fallbackInstallmentAmount > 0
-  ) {
-    return Array.from({ length: paymentCount }, () => fallbackInstallmentAmount);
-  }
-
-  if (principal <= 0) {
-    return Array.from({ length: paymentCount }, () => fallbackInstallmentAmount);
-  }
-
-  if (interestRate > 0) {
-    const monthlyRate = interestRate / 100 / 12;
-    const growth = Math.pow(1 + monthlyRate, paymentCount);
-    const monthlyInstallment = Math.round(
-      (principal * monthlyRate * growth) / (growth - 1),
-    );
-    return Array.from({ length: paymentCount }, () => monthlyInstallment);
-  }
-
-  const base = Math.floor(principal / paymentCount);
-  const remainder = principal - base * paymentCount;
-  return Array.from({ length: paymentCount }, (_, i) => base + (i < remainder ? 1 : 0));
-}
-
-function calculateInterestRate(
-  principal: number,
-  paymentCount: number,
-  installmentAmount: number,
-) {
-  if (principal <= 0 || paymentCount <= 0 || installmentAmount <= 0) {
-    return 0;
-  }
-  if (installmentAmount <= principal / paymentCount) return 0;
-
-  let low = 0;
-  let high = 1;
-
-  for (let i = 0; i < 80; i++) {
-    const mid = (low + high) / 2;
-    const growth = Math.pow(1 + mid, paymentCount);
-    const payment = (principal * mid * growth) / (growth - 1);
-    if (payment < installmentAmount) low = mid;
-    else high = mid;
-  }
-
-  return Math.round(high * 12 * 100);
 }
 
 function getRemainingPrincipalBeforeMonth(
@@ -101,39 +50,6 @@ function getRemainingPrincipalBeforeMonth(
   }
 
   return Math.max(0, Math.round(remaining));
-}
-
-function buildMonthlySlots({
-  totalMonths,
-  startJYear,
-  startJMonth,
-  firstInstallmentAtStart,
-  annualFee,
-  annualFeeJMonth,
-}: {
-  totalMonths: number;
-  startJYear: number;
-  startJMonth: number;
-  firstInstallmentAtStart: boolean;
-  annualFee: number;
-  annualFeeJMonth: number | null;
-}) {
-  const slots: { monthOffset: number; isAnnualFee: boolean; isFirstInstallment: boolean }[] = [];
-  let monthOffset = 0;
-
-  while (slots.length < totalMonths) {
-    const { jm } = addJMonths(startJYear, startJMonth, monthOffset);
-    const isAnnualFee = annualFee > 0 && annualFeeJMonth === jm;
-    const isFirstInstallment = firstInstallmentAtStart && monthOffset === 0 && !isAnnualFee;
-
-    if (monthOffset > 0 || isAnnualFee || isFirstInstallment) {
-      slots.push({ monthOffset, isAnnualFee, isFirstInstallment });
-    }
-
-    monthOffset++;
-  }
-
-  return slots;
 }
 
 function buildScheduleRows({
@@ -229,6 +145,7 @@ function buildScheduleRows({
 }
 
 export async function createPlan(formData: FormData) {
+  await requireAuth();
   const title = String(formData.get("title") ?? "").trim();
   // numeric fields may arrive with Persian digits; parseMoney normalizes
   const installmentCount = parseMoney(String(formData.get("installmentCount") ?? ""));
@@ -322,6 +239,7 @@ export async function createPlan(formData: FormData) {
 }
 
 export async function updatePlanTerms(planId: number, formData: FormData) {
+  await requireAuth();
   const title = String(formData.get("title") ?? "").trim();
   const installmentCount = parseMoney(String(formData.get("installmentCount") ?? ""));
   const fallbackInstallmentAmount = parseMoney(String(formData.get("installmentAmount") ?? ""));
@@ -403,8 +321,8 @@ export async function updatePlanTerms(planId: number, formData: FormData) {
     };
   }
 
-  await db.transaction(async (tx) => {
-    await tx
+  db.transaction((tx) => {
+    tx
       .update(plans)
       .set({
         title,
@@ -421,7 +339,8 @@ export async function updatePlanTerms(planId: number, formData: FormData) {
         lateFee,
         notes,
       })
-      .where(eq(plans.id, planId));
+      .where(eq(plans.id, planId))
+      .run();
 
     const mutableByKey = new Map(
       plan.payments
@@ -434,7 +353,7 @@ export async function updatePlanTerms(planId: number, formData: FormData) {
       const key = keyFor(row);
       const locked = lockedByKey.get(key);
       if (locked) {
-        await tx
+        tx
           .update(payments)
           .set({
             dueDate: row.dueDate,
@@ -443,13 +362,14 @@ export async function updatePlanTerms(planId: number, formData: FormData) {
               row.notes ??
               (locked.notes === "قسط اول ابتدای دوره" ? null : locked.notes),
           })
-          .where(eq(payments.id, locked.id));
+          .where(eq(payments.id, locked.id))
+          .run();
         continue;
       }
 
       const existing = mutableByKey.get(key);
       if (existing) {
-        await tx
+        tx
           .update(payments)
           .set({
             dueDate: row.dueDate,
@@ -457,15 +377,16 @@ export async function updatePlanTerms(planId: number, formData: FormData) {
             isAnnualFee: row.isAnnualFee ?? false,
             notes: row.notes ?? null,
           })
-          .where(eq(payments.id, existing.id));
+          .where(eq(payments.id, existing.id))
+          .run();
         mutableByKey.delete(key);
       } else {
-        await tx.insert(payments).values(row);
+        tx.insert(payments).values(row).run();
       }
     }
 
     for (const payment of mutableByKey.values()) {
-      await tx.delete(payments).where(eq(payments.id, payment.id));
+      tx.delete(payments).where(eq(payments.id, payment.id)).run();
     }
   });
 
@@ -474,12 +395,14 @@ export async function updatePlanTerms(planId: number, formData: FormData) {
 }
 
 export async function deletePlan(id: number) {
+  await requireAuth();
   await db.delete(plans).where(eq(plans.id, id));
   revalidateAll();
   return { ok: true };
 }
 
 export async function updatePlanTitle(id: number, titleInput: string) {
+  await requireAuth();
   const title = titleInput.trim();
   if (!title) return { error: "عنوان الزامی است" };
 
@@ -490,6 +413,7 @@ export async function updatePlanTitle(id: number, titleInput: string) {
 
 /** Record a payment. No amount = pay remaining in full. Supports partial payment. */
 export async function recordPayment(paymentId: number, amountInput?: string) {
+  await requireAuth();
   const payment = await db.query.payments.findFirst({
     where: eq(payments.id, paymentId),
   });
@@ -516,6 +440,7 @@ export async function recordPayment(paymentId: number, amountInput?: string) {
 export async function undoPayment(
   paymentId: number,
 ): Promise<{ ok?: boolean; error?: string }> {
+  await requireAuth();
   await db
     .update(payments)
     .set({ paidAmount: 0, status: "pending", paidAt: null })
@@ -529,6 +454,7 @@ export async function adjustPayment(
   paymentId: number,
   data: { amount?: string; dueDate?: string; notes?: string },
 ) {
+  await requireAuth();
   const payment = await db.query.payments.findFirst({
     where: eq(payments.id, paymentId),
   });
@@ -552,6 +478,7 @@ export async function adjustPayment(
 
 /** Add the plan's late fee onto an overdue installment. */
 export async function applyLateFee(paymentId: number) {
+  await requireAuth();
   const payment = await db.query.payments.findFirst({
     where: eq(payments.id, paymentId),
     with: { plan: true },

@@ -14,66 +14,34 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 
+/** Dark tile tone: a luminous ink colour, its tinted surface and a soft edge. */
+function tone(dot: string) {
+  return {
+    dot,
+    wash: `color-mix(in oklch, ${dot} 17%, var(--card))`,
+    ring: `color-mix(in oklch, ${dot} 38%, transparent)`,
+  };
+}
+
 const kindDots: Record<
   MonthSlice["kind"],
   { dot: string; wash: string; ring: string; icon: typeof Coins }
 > = {
-  plan: {
-    dot: "oklch(0.54 0.2 24)",
-    wash: "oklch(0.93 0.072 26)",
-    ring: "oklch(0.64 0.17 24 / 0.5)",
-    icon: Coins,
-  },
-  cheque: {
-    dot: "oklch(0.5 0.16 235)",
-    wash: "oklch(0.92 0.065 235)",
-    ring: "oklch(0.59 0.13 235 / 0.5)",
-    icon: Banknote,
-  },
-  annual_fee: {
-    dot: "oklch(0.58 0.16 72)",
-    wash: "oklch(0.94 0.085 78)",
-    ring: "oklch(0.66 0.13 72 / 0.52)",
-    icon: BadgePercent,
-  },
+  plan: { ...tone("oklch(0.74 0.15 24)"), icon: Coins },
+  cheque: { ...tone("oklch(0.75 0.13 236)"), icon: Banknote },
+  annual_fee: { ...tone("oklch(0.79 0.14 62)"), icon: BadgePercent },
 };
 
 const planPalette = [
-  {
-    dot: "oklch(0.53 0.2 24)",
-    wash: "oklch(0.93 0.072 26)",
-    ring: "oklch(0.63 0.17 24 / 0.54)",
-  },
-  {
-    dot: "oklch(0.49 0.16 245)",
-    wash: "oklch(0.92 0.066 242)",
-    ring: "oklch(0.58 0.13 245 / 0.54)",
-  },
-  {
-    dot: "oklch(0.5 0.18 306)",
-    wash: "oklch(0.94 0.072 306)",
-    ring: "oklch(0.61 0.14 306 / 0.5)",
-  },
-  {
-    dot: "oklch(0.49 0.15 212)",
-    wash: "oklch(0.92 0.066 214)",
-    ring: "oklch(0.58 0.12 212 / 0.52)",
-  },
-  {
-    dot: "oklch(0.57 0.15 78)",
-    wash: "oklch(0.94 0.085 82)",
-    ring: "oklch(0.67 0.13 78 / 0.52)",
-  },
-  {
-    dot: "oklch(0.53 0.18 355)",
-    wash: "oklch(0.94 0.072 355)",
-    ring: "oklch(0.63 0.14 355 / 0.5)",
-  },
+  tone("oklch(0.74 0.15 24)"),
+  tone("oklch(0.74 0.12 250)"),
+  tone("oklch(0.74 0.14 306)"),
+  tone("oklch(0.79 0.11 200)"),
+  tone("oklch(0.82 0.12 82)"),
+  tone("oklch(0.74 0.15 355)"),
 ];
 
-const settledDot = "oklch(0.47 0.13 152)";
-const settledWash = "oklch(0.925 0.055 148)";
-const settledRing = "oklch(0.58 0.13 152 / 0.55)";
+const { dot: settledDot, wash: settledWash, ring: settledRing } = tone("oklch(0.78 0.14 156)");
 const canvasHeight = 38;
 const tileGapPx = 3;
 
@@ -105,14 +73,7 @@ function themeForSlice(slice: MonthSlice) {
     };
   }
 
-  if (slice.kind === "annual_fee") {
-    return {
-      dot: "oklch(0.63 0.17 74)",
-      wash: "oklch(0.94 0.09 78)",
-      ring: "oklch(0.66 0.13 74 / 0.54)",
-      icon: kindDots.annual_fee.icon,
-    };
-  }
+  if (slice.kind === "annual_fee") return kindDots.annual_fee;
 
   return kindDots.cheque;
 }
@@ -263,7 +224,7 @@ function SlicePopover({
         <span
           className={cn(
             "rounded-sm px-1.5 py-0.5 text-[11px] font-bold",
-            settled ? "bg-stone-950 text-stone-50" : "bg-muted text-muted-foreground",
+            settled ? "bg-emerald-400/15 text-emerald-300" : "bg-muted text-muted-foreground",
           )}
         >
           {statusLabel(slice)}
@@ -288,7 +249,7 @@ export function DotMatrix({ slices }: { slices: MonthSlice[] }) {
 
   return (
     <>
-      <div className="relative hidden min-h-[17rem] overflow-hidden rounded-lg bg-card/20 md:block md:aspect-[50/19] lg:min-h-[19rem]">
+      <div className="relative -m-[3px] hidden min-h-[17rem] overflow-hidden rounded-xl md:block md:aspect-[50/19] lg:min-h-[19rem]">
         {rects.map(({ slice, rect }) => {
           const share = slice.amount / total;
           const pct = Math.round(share * 100);
@@ -303,15 +264,12 @@ export function DotMatrix({ slices }: { slices: MonthSlice[] }) {
           const TileIcon = settled ? CheckCircle2 : Icon;
           const color = settled ? settledDot : dot;
           const surface = settled ? settledWash : wash;
-          const borderColor = settled
-            ? settledRing
-            : `color-mix(in oklch, ${color} 54%, oklch(1 0 0 / 0.7))`;
+          const borderColor = settled ? settledRing : ring;
           const backgroundImage = settled
-            ? `linear-gradient(180deg, color-mix(in oklch, white 54%, ${surface}), ${surface}),
-               radial-gradient(circle at 18% 12%, oklch(1 0 0 / 0.72), transparent 34%),
-               radial-gradient(circle at 86% 88%, color-mix(in oklch, ${settledDot} 18%, transparent), transparent 38%)`
-            : `linear-gradient(180deg, color-mix(in oklch, white 58%, ${surface}), ${surface}),
-               radial-gradient(circle at 18% 14%, oklch(1 0 0 / 0.58), transparent 34%)`;
+            ? `repeating-linear-gradient(135deg, color-mix(in oklch, ${settledDot} 9%, transparent) 0 1.5px, transparent 1.5px 9px),
+               radial-gradient(120% 90% at 100% 0%, color-mix(in oklch, ${settledDot} 22%, transparent), transparent 62%)`
+            : `radial-gradient(120% 90% at 100% 0%, color-mix(in oklch, ${color} 36%, transparent), transparent 64%),
+               linear-gradient(180deg, oklch(1 0 0 / 0.04), transparent 40%)`;
 
           return (
             <Popover key={slice.key}>
@@ -326,14 +284,13 @@ export function DotMatrix({ slices }: { slices: MonthSlice[] }) {
                   backgroundPosition: "0 0",
                   boxShadow:
                     settled
-                      ? "0 16px 34px -26px oklch(0.48 0.13 152 / 0.82), inset 0 1px 0 oklch(1 0 0 / 0.72)"
-                      : "0 12px 26px -24px oklch(0.24 0.03 120 / 0.72), inset 0 1px 0 oklch(1 0 0 / 0.58)",
+                      ? `0 18px 36px -26px color-mix(in oklch, ${settledDot} 45%, transparent), inset 0 1px 0 oklch(1 0 0 / 0.06)`
+                      : "0 18px 36px -28px oklch(0 0 0 / 0.9), inset 0 1px 0 oklch(1 0 0 / 0.07)",
                 }}
                 className={cn(
-                  "group absolute overflow-hidden rounded-md border text-start transition-all duration-200",
+                  "group absolute overflow-hidden rounded-lg border text-start transition-all duration-200",
                   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                  "hover:z-10 hover:-translate-y-px hover:brightness-[1.01]",
-                  settled && "ring-1 ring-emerald-600/25",
+                  "hover:z-10 hover:-translate-y-px hover:brightness-125",
                 )}
               >
                 <span
@@ -346,9 +303,9 @@ export function DotMatrix({ slices }: { slices: MonthSlice[] }) {
                   {!showText ? (
                     <span
                       className={cn(
-                        "grid rounded-sm border shadow-xs backdrop-blur-sm",
+                        "grid rounded-md border shadow-xs backdrop-blur-sm",
                         micro ? "size-5" : "size-7",
-                        settled ? "bg-emerald-950 text-emerald-50" : "bg-card/80",
+                        settled ? "bg-emerald-400/15 text-emerald-300" : "bg-black/25",
                       )}
                       style={settled ? { borderColor: settledRing } : { borderColor: ring }}
                     >
@@ -361,8 +318,8 @@ export function DotMatrix({ slices }: { slices: MonthSlice[] }) {
                     <>
                       <span
                         className={cn(
-                          "absolute top-3 grid size-6 shrink-0 place-items-center rounded-sm shadow-xs backdrop-blur-sm",
-                          settled ? "bg-emerald-950 text-emerald-50" : "bg-card/65",
+                          "absolute top-3 grid size-6 shrink-0 place-items-center rounded-md shadow-xs backdrop-blur-sm",
+                          settled ? "bg-emerald-400/15 text-emerald-300" : "bg-black/25",
                         )}
                         style={settled ? undefined : { color }}
                       >
@@ -371,7 +328,7 @@ export function DotMatrix({ slices }: { slices: MonthSlice[] }) {
                       <span
                         className={cn(
                           "absolute left-1/2 top-[64%] flex -translate-x-1/2 -translate-y-1/2 rotate-90 flex-col items-end gap-1.5 text-end",
-                          settled ? "text-emerald-950" : "text-foreground",
+                          settled ? "text-emerald-50" : "text-foreground",
                         )}
                         style={{ width: verticalContentWidth }}
                       >
@@ -381,7 +338,7 @@ export function DotMatrix({ slices }: { slices: MonthSlice[] }) {
                         <span
                           className={cn(
                             "block w-full truncate text-[10px] font-semibold leading-3 tabular-fa",
-                            settled ? "text-emerald-900/70" : "text-muted-foreground",
+                            settled ? "text-emerald-200/70" : "text-foreground/60",
                           )}
                         >
                           {formatCompactMoney(slice.amount)}
@@ -392,8 +349,8 @@ export function DotMatrix({ slices }: { slices: MonthSlice[] }) {
                     <>
                       <span
                         className={cn(
-                          "grid size-6 shrink-0 place-items-center rounded-sm shadow-xs backdrop-blur-sm",
-                          settled ? "bg-emerald-950 text-emerald-50" : "bg-card/65",
+                          "grid size-6 shrink-0 place-items-center rounded-md shadow-xs backdrop-blur-sm",
+                          settled ? "bg-emerald-400/15 text-emerald-300" : "bg-black/25",
                         )}
                         style={settled ? undefined : { color }}
                       >
@@ -403,7 +360,7 @@ export function DotMatrix({ slices }: { slices: MonthSlice[] }) {
                         <span
                           className={cn(
                             "block truncate text-[11px] font-black leading-4",
-                            settled ? "text-emerald-950" : "text-foreground",
+                            settled ? "text-emerald-50" : "text-foreground",
                           )}
                         >
                           {toFaDigits(slice.label)}
@@ -412,7 +369,7 @@ export function DotMatrix({ slices }: { slices: MonthSlice[] }) {
                           <span
                             className={cn(
                               "block truncate text-[10px] font-semibold leading-4 tabular-fa",
-                              settled ? "text-emerald-900/70" : "text-muted-foreground",
+                              settled ? "text-emerald-200/70" : "text-foreground/60",
                             )}
                           >
                             {formatCompactMoney(slice.amount)}
@@ -443,14 +400,13 @@ export function DotMatrix({ slices }: { slices: MonthSlice[] }) {
             <Popover key={slice.key}>
               <PopoverTrigger
                 className={cn(
-                  "flex min-h-12 w-full items-center gap-2 rounded-md border px-2.5 py-2 text-start",
+                  "flex min-h-12 w-full items-center gap-2.5 rounded-xl border px-2.5 py-2 text-start",
                   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                  settled && "border-stone-800/25 text-stone-950",
                 )}
                 style={{
                   borderColor: settled ? settledRing : ring,
                   backgroundColor: surface,
-                  backgroundImage: `linear-gradient(180deg, color-mix(in oklch, white 58%, ${surface}), ${surface})`,
+                  backgroundImage: `linear-gradient(to left, color-mix(in oklch, ${color} 16%, transparent), transparent 70%)`,
                   boxShadow: settled
                     ? "0 12px 28px -24px oklch(0.48 0.13 152 / 0.82)"
                     : undefined,
@@ -458,8 +414,8 @@ export function DotMatrix({ slices }: { slices: MonthSlice[] }) {
               >
                 <span
                   className={cn(
-                    "grid size-7 shrink-0 place-items-center rounded-sm border",
-                    settled ? "bg-emerald-950 text-emerald-50" : "bg-card/80",
+                    "grid size-7 shrink-0 place-items-center rounded-lg border",
+                    settled ? "bg-emerald-400/15 text-emerald-300" : "bg-black/25",
                   )}
                   style={settled ? { borderColor: settledRing } : { borderColor: ring, color }}
                 >

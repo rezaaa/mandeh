@@ -20,9 +20,14 @@ import { MoneyInput } from "@/components/money-input";
 import { NumberInput } from "@/components/number-input";
 import { selectCls } from "@/components/jalali-date-fields";
 import { J_MONTHS, todayJalali, toFaDigits } from "@/lib/jalali";
-import { LOAN_PRESETS, type LoanPreset } from "@/lib/loan-presets";
+import { resolveLoanPreset, type LoanPreset } from "@/lib/loan-presets";
+import { LoanPresetPicker } from "@/components/loan-preset-picker";
 
-type CalculationMode = "payment" | "rate";
+import {
+  calculateInstallmentAmount,
+  calculateInterestRate,
+  type CalculationMode,
+} from "@/lib/loan-calculations";
 
 type EditablePlan = {
   id: number;
@@ -41,68 +46,9 @@ type EditablePlan = {
   notes: string | null;
 };
 
-function calculateInstallmentAmount(
-  principal: number,
-  paymentCount: number,
-  interestRate: number,
-) {
-  if (principal <= 0 || paymentCount <= 0) return 0;
-  if (interestRate <= 0) return Math.ceil(principal / paymentCount);
-
-  const monthlyRate = interestRate / 100 / 12;
-  const growth = Math.pow(1 + monthlyRate, paymentCount);
-  return Math.round((principal * monthlyRate * growth) / (growth - 1));
-}
-
-function calculateInterestRate(
-  principal: number,
-  paymentCount: number,
-  installmentAmount: number,
-) {
-  if (principal <= 0 || paymentCount <= 0 || installmentAmount <= 0) return 0;
-  if (installmentAmount <= principal / paymentCount) return 0;
-
-  let low = 0;
-  let high = 1;
-  for (let i = 0; i < 80; i++) {
-    const mid = (low + high) / 2;
-    const growth = Math.pow(1 + mid, paymentCount);
-    const payment = (principal * mid * growth) / (growth - 1);
-    if (payment < installmentAmount) low = mid;
-    else high = mid;
-  }
-
-  return Math.round(high * 12 * 100);
-}
-
-function countPaymentMonths(
-  totalMonths: number,
-  startJMonth: number,
-  firstInstallmentAtStart: boolean,
-  annualFee: number,
-  annualFeeJMonth: number,
-) {
-  let rows = 0;
-  let payments = 0;
-  let monthOffset = 0;
-
-  while (rows < totalMonths) {
-    const jm = ((startJMonth - 1 + monthOffset) % 12) + 1;
-    const isAnnualFee = annualFee > 0 && annualFeeJMonth === jm;
-    const isFirstInstallment =
-      firstInstallmentAtStart && monthOffset === 0 && !isAnnualFee;
-    if (monthOffset > 0 || isAnnualFee || isFirstInstallment) {
-      rows++;
-      if (!isAnnualFee) payments++;
-    }
-    monthOffset++;
-  }
-
-  return payments;
-}
-
 export function EditPlanButton({ plan }: { plan: EditablePlan }) {
   const [open, setOpen] = useState(false);
+  const [selectedPresetId, setSelectedPresetId] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [calculationMode, setCalculationMode] =
     useState<CalculationMode>("payment");
@@ -125,6 +71,7 @@ export function EditPlanButton({ plan }: { plan: EditablePlan }) {
   const years = Array.from({ length: 31 }, (_, i) => today.jy - 5 + i);
 
   const resetForm = () => {
+    setSelectedPresetId(null);
     setCalculationMode("payment");
     setTitle(plan.title);
     setPrincipal(plan.principal);
@@ -146,18 +93,8 @@ export function EditPlanButton({ plan }: { plan: EditablePlan }) {
     nextCount: number,
     nextInterestRate: number,
     nextInstallmentAmount: number,
-    nextStartJMonth = startJMonth,
-    nextFirstInstallmentAtStart = firstInstallmentAtStart,
-    nextAnnualFee = annualFee,
-    nextAnnualFeeJMonth = annualFeeJMonth,
   ) => {
-    const paymentCount = countPaymentMonths(
-      nextCount,
-      nextStartJMonth,
-      nextFirstInstallmentAtStart,
-      nextAnnualFee,
-      nextAnnualFeeJMonth,
-    );
+    const paymentCount = nextCount;
 
     if (calculationMode === "payment") {
       setInstallmentAmount(
@@ -171,35 +108,24 @@ export function EditPlanButton({ plan }: { plan: EditablePlan }) {
     );
   };
 
-  const applyPreset = (preset: LoanPreset) => {
-    const nextCount = preset.values.installmentCount ?? installmentCount;
-    const nextInterestRate = preset.values.interestRate ?? interestRate;
-    const nextDueDay = preset.values.dueDay ?? dueDay;
-    const nextFirstInstallmentAtStart =
-      preset.values.firstInstallmentAtStart ?? firstInstallmentAtStart;
-    const nextAnnualFee = preset.values.annualFee ?? annualFee;
-    const nextAnnualFeeJMonth =
-      preset.values.annualFeeJMonth === "start"
-        ? startJMonth
-        : (preset.values.annualFeeJMonth ?? annualFeeJMonth);
-    const paymentCount = countPaymentMonths(
-      nextCount,
-      startJMonth,
-      nextFirstInstallmentAtStart,
-      nextAnnualFee,
-      nextAnnualFeeJMonth,
-    );
+  const presetFields = {
+    title, installmentCount, interestRate, dueDay, firstInstallmentAtStart,
+    annualFee, annualFeeJMonth, startJMonth,
+  };
 
-    if (preset.title && !title.trim()) setTitle(preset.title);
+  const applyPreset = (preset: LoanPreset) => {
+    const next = resolveLoanPreset(preset, presetFields);
+    setSelectedPresetId(preset.id);
+    setTitle(next.title);
     setCalculationMode("payment");
-    setInstallmentCount(nextCount);
-    setInterestRate(nextInterestRate);
-    setDueDay(nextDueDay);
-    setFirstInstallmentAtStart(nextFirstInstallmentAtStart);
-    setAnnualFee(nextAnnualFee);
-    setAnnualFeeJMonth(nextAnnualFeeJMonth);
+    setInstallmentCount(next.installmentCount);
+    setInterestRate(next.interestRate);
+    setDueDay(next.dueDay);
+    setFirstInstallmentAtStart(next.firstInstallmentAtStart);
+    setAnnualFee(next.annualFee);
+    setAnnualFeeJMonth(next.annualFeeJMonth);
     setInstallmentAmount(
-      calculateInstallmentAmount(principal, paymentCount, nextInterestRate),
+      calculateInstallmentAmount(principal, next.installmentCount, next.interestRate),
     );
   };
 
@@ -256,21 +182,12 @@ export function EditPlanButton({ plan }: { plan: EditablePlan }) {
               </div>
             </section>
 
-            <section className="grid gap-2 border-t pt-4">
-              <h3 className="text-sm font-bold">الگوها</h3>
-              <div className="grid grid-cols-4 gap-1.5">
-                {LOAN_PRESETS.map((preset) => (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => applyPreset(preset)}
-                    className="min-w-0 rounded-lg border bg-card px-2 py-2 text-center text-xs font-bold transition-colors hover:border-primary/50 hover:bg-primary/5"
-                  >
-                    <span className="block truncate">{preset.label}</span>
-                  </button>
-                ))}
-              </div>
-            </section>
+            <LoanPresetPicker
+              selectedId={selectedPresetId}
+              fields={presetFields}
+              principal={principal}
+              onSelect={applyPreset}
+            />
 
             <section className="grid gap-3 border-t pt-4">
               <h3 className="text-sm font-bold">مبلغ و اقساط</h3>
@@ -280,19 +197,17 @@ export function EditPlanButton({ plan }: { plan: EditablePlan }) {
                   const nextMode = value as CalculationMode;
                   setCalculationMode(nextMode);
                   if (nextMode === "rate") {
-                    const paymentCount = countPaymentMonths(
-                      installmentCount,
-                      startJMonth,
-                      firstInstallmentAtStart,
-                      annualFee,
-                      annualFeeJMonth,
-                    );
+                    const paymentCount = installmentCount;
                     setInterestRate(
                       calculateInterestRate(
                         principal,
                         paymentCount,
                         installmentAmount,
                       ),
+                    );
+                  } else {
+                    setInstallmentAmount(
+                      calculateInstallmentAmount(principal, installmentCount, interestRate),
                     );
                   }
                 }}
@@ -350,13 +265,7 @@ export function EditPlanButton({ plan }: { plan: EditablePlan }) {
                     onValueChange={(value) => {
                       setInterestRate(value);
                       if (calculationMode === "payment") {
-                        const paymentCount = countPaymentMonths(
-                          installmentCount,
-                          startJMonth,
-                          firstInstallmentAtStart,
-                          annualFee,
-                          annualFeeJMonth,
-                        );
+                        const paymentCount = installmentCount;
                         setInstallmentAmount(
                           calculateInstallmentAmount(
                             principal,
@@ -376,13 +285,7 @@ export function EditPlanButton({ plan }: { plan: EditablePlan }) {
                     onValueChange={(value) => {
                       setInstallmentAmount(value);
                       if (calculationMode === "rate") {
-                        const paymentCount = countPaymentMonths(
-                          installmentCount,
-                          startJMonth,
-                          firstInstallmentAtStart,
-                          annualFee,
-                          annualFeeJMonth,
-                        );
+                        const paymentCount = installmentCount;
                         setInterestRate(
                           calculateInterestRate(
                             principal,
@@ -414,7 +317,6 @@ export function EditPlanButton({ plan }: { plan: EditablePlan }) {
                         installmentCount,
                         interestRate,
                         installmentAmount,
-                        value,
                       );
                     }}
                   >
@@ -472,14 +374,12 @@ export function EditPlanButton({ plan }: { plan: EditablePlan }) {
                         installmentCount,
                         interestRate,
                         installmentAmount,
-                        startJMonth,
-                        checked,
                       );
                     }}
                   />
                 </label>
                 <p className="text-xs text-muted-foreground">
-                  کارمزد سالانه در ماه خودش جای قسط را می‌گیرد؛ در آن ماه قسط جدا ثبت نمی‌شود.
+                  کارمزد سالانه جدا از قسط همان ماه ثبت می‌شود و تعداد اقساط را کم نمی‌کند.
                 </p>
               </div>
             </section>
@@ -500,9 +400,6 @@ export function EditPlanButton({ plan }: { plan: EditablePlan }) {
                         installmentCount,
                         interestRate,
                         installmentAmount,
-                        startJMonth,
-                        firstInstallmentAtStart,
-                        value,
                       );
                     }}
                   />
@@ -521,10 +418,6 @@ export function EditPlanButton({ plan }: { plan: EditablePlan }) {
                         installmentCount,
                         interestRate,
                         installmentAmount,
-                        startJMonth,
-                        firstInstallmentAtStart,
-                        annualFee,
-                        value,
                       );
                     }}
                   >

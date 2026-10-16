@@ -30,20 +30,20 @@ export const dynamic = "force-dynamic";
 function itemDot(item: CalendarItem, today: string): string {
   if (item.kind === "payment") {
     const s = paymentDerivedStatus(item.payment, today);
-    if (s === "paid") return "bg-stone-500";
+    if (s === "paid") return "bg-zinc-500";
     if (s === "overdue") return "bg-red-500";
-    if (item.payment.isAnnualFee) return "bg-amber-500";
-    return "bg-rose-500";
+    if (item.payment.isAnnualFee) return "bg-orange-400";
+    return "bg-teal-400";
   }
   if (item.kind === "cheque") {
     const c = item.cheque;
-    if (c.status === "paid") return "bg-stone-500";
+    if (c.status === "paid") return "bg-zinc-500";
     if (c.status === "bounced") return "bg-red-500";
     if (c.status === "cancelled") return "bg-muted-foreground/40";
     if (c.dueDate < today) return "bg-red-500";
-    return "bg-sky-500";
+    return "bg-sky-400";
   }
-  return "bg-violet-500";
+  return "bg-violet-400";
 }
 
 /** chip meta for detailed (desktop) day cells */
@@ -57,38 +57,38 @@ function itemChip(
     const label = p.isAnnualFee ? `کارمزد ${p.plan.title}` : p.plan.title;
     const amount = s === "paid" ? p.amount : p.amount - p.paidAmount;
     if (s === "paid")
-      return { cls: "border-stone-200 bg-stone-100 text-stone-800", label, amount };
+      return { cls: "border-white/10 bg-white/[0.04] text-foreground/55", label, amount };
     if (s === "overdue")
-      return { cls: "border-red-200 bg-red-100 text-red-900", label, amount };
+      return { cls: "border-red-400/30 bg-red-500/12 text-red-200", label, amount };
     if (p.isAnnualFee)
-      return { cls: "border-amber-200 bg-amber-100 text-amber-950", label, amount };
-    return { cls: "border-rose-200 bg-rose-100 text-rose-950", label, amount };
+      return { cls: "border-orange-400/25 bg-orange-400/10 text-orange-100", label, amount };
+    return { cls: "border-teal-400/25 bg-teal-400/10 text-teal-50", label, amount };
   }
   if (item.kind === "cheque") {
     const c = item.cheque;
     const label = `چک ${toFaDigits(c.bankName)}`;
     if (c.status === "paid")
-      return { cls: "border-stone-200 bg-stone-100 text-stone-800", label, amount: c.amount };
+      return { cls: "border-white/10 bg-white/[0.04] text-foreground/55", label, amount: c.amount };
     if (c.status === "bounced" || (c.dueDate < today && c.status !== "cancelled"))
-      return { cls: "border-red-200 bg-red-100 text-red-900", label, amount: c.amount };
+      return { cls: "border-red-400/30 bg-red-500/12 text-red-200", label, amount: c.amount };
     if (c.status === "cancelled")
       return { cls: "border-border bg-muted text-muted-foreground line-through", label, amount: c.amount };
-    return { cls: "border-sky-200 bg-sky-100 text-sky-950", label, amount: c.amount };
+    return { cls: "border-sky-400/25 bg-sky-400/10 text-sky-50", label, amount: c.amount };
   }
   return {
-    cls: "border-violet-200 bg-violet-100 text-violet-950",
+    cls: "border-violet-400/25 bg-violet-400/10 text-violet-50",
     label: toFaDigits(item.reminder.title),
     amount: null,
   };
 }
 
 const legend = [
-  { label: "قسط", cls: "bg-rose-500" },
-  { label: "چک", cls: "bg-sky-500" },
-  { label: "کارمزد سالانه", cls: "bg-amber-500" },
+  { label: "قسط", cls: "bg-teal-400" },
+  { label: "چک", cls: "bg-sky-400" },
+  { label: "کارمزد سالانه", cls: "bg-orange-400" },
   { label: "معوق / برگشتی", cls: "bg-red-500" },
-  { label: "پرداخت‌شده / پاس‌شده", cls: "bg-stone-500" },
-  { label: "یادآور", cls: "bg-violet-500" },
+  { label: "پرداخت‌شده / پاس‌شده", cls: "bg-zinc-500" },
+  { label: "یادآور", cls: "bg-violet-400" },
 ];
 
 export default async function CalendarPage({
@@ -139,34 +139,34 @@ export default async function CalendarPage({
   }, 0);
 
   return (
-    <div className="space-y-6 pb-20 md:pb-0">
-      <header className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border bg-card/80 px-4 py-4 shadow-xs md:px-5">
+    <div className="stagger space-y-6">
+      <header className="surface-hero flex flex-wrap items-end justify-between gap-4 rounded-3xl px-5 py-6 md:px-7">
         <div>
-          <div className="text-xs font-bold text-muted-foreground">تقویم مانده</div>
-          <h1 className="mt-1 text-3xl font-black tracking-tight">
+          <div className="text-xs font-bold text-primary/80">تقویم قسطات</div>
+          <h1 className="font-display mt-1 text-5xl font-bold leading-tight">
             {formatJMonth(jy, jm)}
           </h1>
           <p className="text-sm text-muted-foreground mt-1.5">
             باقی‌مانده تعهدات {formatJMonth(jy, jm)}:{" "}
-            <span className="font-bold text-foreground tabular-fa">
+            <span className="font-bold text-primary tabular-fa">
               {formatMoney(monthTotal)}
             </span>
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <div className="hidden sm:flex items-center gap-1 rounded-xl border bg-background/70 px-3 py-2 text-xs text-muted-foreground">
+          <div className="hidden sm:flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-muted-foreground">
             <span className="font-black text-foreground tabular-fa">
               {toFaDigits(daysWithItems)}
             </span>
             روز دارای تعهد
           </div>
-          <div className="hidden sm:flex items-center gap-1 rounded-xl border bg-background/70 px-3 py-2 text-xs text-muted-foreground">
+          <div className="hidden sm:flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-muted-foreground">
             <span className="font-black text-foreground tabular-fa">
               {toFaDigits(monthItems.length)}
             </span>
             مورد ثبت‌شده
           </div>
-          <div className="flex items-center gap-1 rounded-xl border bg-background/70 p-1">
+          <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-black/20 p-1">
             <Button
               variant="ghost"
               size="icon"
@@ -207,8 +207,8 @@ export default async function CalendarPage({
                 <div
                   key={d}
                   className={cn(
-                    "rounded-lg border bg-muted/45 py-2",
-                    i === 6 && "border-red-100 bg-red-50 text-red-500",
+                    "rounded-lg bg-white/[0.03] py-2",
+                    i === 6 && "bg-red-500/10 text-red-300",
                   )}
                 >
                   {d}
@@ -241,16 +241,16 @@ export default async function CalendarPage({
                     key={day}
                     href={`/calendar?y=${jy}&m=${jm}&d=${day}`}
                     className={cn(
-                      "relative flex flex-col rounded-xl border p-1.5 min-h-16 md:min-h-28 transition-all",
-                      "hover:-translate-y-0.5 hover:border-primary/50 hover:bg-background hover:shadow-sm",
-                      isToday && "border-primary bg-primary/10 shadow-[inset_0_0_0_1px_var(--primary)]",
-                      isSelected && "ring-2 ring-primary border-primary bg-background shadow-sm",
-                      isFriday && !isSelected && "bg-red-50/40",
-                      !isToday && !isSelected && !isFriday && "border-border/60 bg-background/45",
+                      "relative flex flex-col rounded-lg border p-1.5 min-h-16 md:min-h-28 md:rounded-xl transition-all",
+                      "hover:-translate-y-0.5 hover:border-primary/40 hover:bg-white/[0.06] hover:shadow-[0_14px_30px_-18px_oklch(0_0_0/0.9)]",
+                      isToday && "border-primary/70 bg-primary/[0.08] shadow-[inset_0_0_0_1px_var(--primary),0_0_28px_-8px_oklch(0.82_0.125_78/0.5)]",
+                      isSelected && "ring-2 ring-primary border-primary bg-white/[0.06]",
+                      isFriday && !isSelected && "bg-red-500/[0.04]",
+                      !isToday && !isSelected && !isFriday && "border-white/[0.05] bg-white/[0.015]",
                       items.length > 0 &&
                         !isToday &&
                         !isSelected &&
-                        "border-border bg-card",
+                        "border-white/10 bg-white/[0.04]",
                     )}
                   >
                     <span className="flex items-start justify-between">
@@ -259,13 +259,13 @@ export default async function CalendarPage({
                           "text-sm leading-none",
                           isToday && "font-black text-primary",
                           isSelected && "font-black text-primary",
-                          isFriday && "text-red-500",
+                          isFriday && "text-red-300",
                         )}
                       >
                         {toFaDigits(day)}
                       </span>
                       {items.length > 0 && (
-                        <span className="rounded-full bg-foreground px-1.5 py-0.5 text-[9px] font-bold text-background tabular-fa">
+                        <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[9px] font-bold text-foreground/80 tabular-fa">
                           {toFaDigits(items.length)}
                         </span>
                       )}
@@ -280,7 +280,7 @@ export default async function CalendarPage({
                             <span
                               key={j}
                               className={cn(
-                                "flex items-center justify-between gap-1 rounded-md border px-1.5 py-0.5 text-[10px] leading-tight font-bold shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]",
+                                "flex items-center justify-between gap-1 rounded-md border px-1.5 py-0.5 text-[10px] leading-tight font-bold shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]",
                                 chip.cls,
                               )}
                             >
@@ -301,7 +301,7 @@ export default async function CalendarPage({
                       </span>
                     )}
                     {dayOpenTotal > 0 && (
-                      <span className="mt-auto hidden pt-1 text-[10px] font-black text-foreground/80 tabular-fa md:block">
+                      <span className="mt-auto hidden pt-1 text-[10px] font-black text-primary/85 tabular-fa md:block">
                         {formatCompactMoney(dayOpenTotal)}
                       </span>
                     )}
@@ -342,7 +342,7 @@ export default async function CalendarPage({
 
         <Card className="order-2 h-fit border-border/80 bg-card/95 [--card-spacing:--spacing(2)] lg:order-1 lg:sticky lg:top-6">
           <CardHeader className="px-4 pt-3 pb-0">
-            <CardTitle className="text-base font-black leading-7">
+            <CardTitle className="text-xl font-bold leading-8">
               {selectedISO ? (
                 <>
                   {J_WEEKDAYS[jWeekdayIndex(selectedISO)]}،{" "}
@@ -354,15 +354,15 @@ export default async function CalendarPage({
             </CardTitle>
             {selectedISO && (
               <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
-                <div className="rounded-xl border bg-background/55 px-3 py-2">
+                <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
                   <div className="text-muted-foreground">تعداد مورد</div>
                   <div className="mt-1 font-black tabular-fa">
                     {toFaDigits(selectedItems.length)}
                   </div>
                 </div>
-                <div className="rounded-xl border bg-background/55 px-3 py-2">
+                <div className="rounded-xl border border-primary/20 bg-primary/[0.06] px-3 py-2">
                   <div className="text-muted-foreground">مانده روز</div>
-                  <div className="mt-1 font-black tabular-fa">
+                  <div className="mt-1 font-black text-primary tabular-fa">
                     {formatMoney(selectedOpenTotal)}
                   </div>
                 </div>
@@ -376,7 +376,7 @@ export default async function CalendarPage({
               </p>
             )}
             {!selectedISO && (
-              <div className="rounded-xl border border-dashed bg-background/60 px-4 py-5 text-center">
+              <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.02] px-4 py-6 text-center">
                 <p className="text-sm font-bold text-foreground">روز موردنظر را انتخاب کنید</p>
                 <p className="mt-1 text-xs leading-6 text-muted-foreground">
                   اقساط، چک‌ها و یادآورها همین‌جا نمایش داده می‌شوند.
@@ -391,26 +391,26 @@ export default async function CalendarPage({
                     key={i}
                     href={`/plans/${p.planId}`}
                     className={cn(
-                      "flex items-start gap-3 rounded-xl border p-3 transition-colors hover:bg-muted/45",
+                      "flex items-start gap-3 rounded-xl border p-3 transition-colors hover:bg-white/[0.06]",
                       paymentDerivedStatus(p, today) === "paid"
-                        ? "border-stone-200 bg-stone-50/70"
+                        ? "border-white/10 bg-white/[0.03]"
                         : paymentDerivedStatus(p, today) === "overdue"
-                          ? "border-red-200 bg-red-50/70"
+                          ? "border-red-400/25 bg-red-500/[0.08]"
                           : p.isAnnualFee
-                            ? "border-amber-200 bg-amber-50/70"
-                            : "border-rose-200 bg-rose-50/70",
+                            ? "border-orange-400/20 bg-orange-400/[0.07]"
+                            : "border-teal-400/20 bg-teal-400/[0.07]",
                     )}
                   >
                     <Coins
                       className={cn(
                         "size-4.5 mt-0.5",
                         paymentDerivedStatus(p, today) === "paid"
-                          ? "text-stone-600"
+                          ? "text-zinc-400"
                           : paymentDerivedStatus(p, today) === "overdue"
-                            ? "text-red-600"
+                            ? "text-red-400"
                             : p.isAnnualFee
-                              ? "text-amber-600"
-                              : "text-rose-600",
+                              ? "text-orange-300"
+                              : "text-teal-300",
                       )}
                     />
                     <span className="flex-1 min-w-0">
@@ -434,26 +434,26 @@ export default async function CalendarPage({
                     key={i}
                     href="/cheques"
                     className={cn(
-                      "flex items-start gap-3 rounded-xl border p-3 transition-colors hover:bg-muted/45",
+                      "flex items-start gap-3 rounded-xl border p-3 transition-colors hover:bg-white/[0.06]",
                       c.status === "paid"
-                        ? "border-stone-200 bg-stone-50/70"
+                        ? "border-white/10 bg-white/[0.03]"
                         : c.status === "bounced" || (c.dueDate < today && c.status !== "cancelled")
-                          ? "border-red-200 bg-red-50/70"
+                          ? "border-red-400/25 bg-red-500/[0.08]"
                           : c.status === "cancelled"
                             ? "border-border bg-muted/50"
-                            : "border-sky-200 bg-sky-50/70",
+                            : "border-sky-400/20 bg-sky-400/[0.07]",
                     )}
                   >
                     <Banknote
                       className={cn(
                         "size-4.5 mt-0.5",
                         c.status === "paid"
-                          ? "text-stone-600"
+                          ? "text-zinc-400"
                           : c.status === "bounced" || (c.dueDate < today && c.status !== "cancelled")
-                            ? "text-red-600"
+                            ? "text-red-400"
                             : c.status === "cancelled"
                               ? "text-muted-foreground"
-                              : "text-sky-600",
+                              : "text-sky-300",
                       )}
                     />
                     <span className="flex-1 min-w-0">
@@ -472,9 +472,9 @@ export default async function CalendarPage({
               return (
                 <div
                   key={i}
-                  className="flex items-start gap-3 rounded-xl border border-violet-200 bg-violet-50/70 p-3"
+                  className="flex items-start gap-3 rounded-xl border border-violet-400/20 bg-violet-400/[0.07] p-3"
                 >
-                  <BellRing className="size-4.5 mt-0.5 text-violet-500" />
+                  <BellRing className="size-4.5 mt-0.5 text-violet-300" />
                   <span className="flex-1 min-w-0">
                     <span className="block text-sm font-medium">
                       {toFaDigits(r.title)}

@@ -6,11 +6,11 @@ import {
 } from "@/lib/format";
 
 const chequeStyles: Record<string, string> = {
-  pending: "bg-secondary text-secondary-foreground",
-  deposited: "bg-sky-100 text-sky-800 border-sky-200",
-  paid: "bg-emerald-100 text-emerald-800 border-emerald-200",
-  bounced: "bg-red-100 text-red-800 border-red-200",
-  cancelled: "bg-muted text-muted-foreground line-through",
+  pending: "bg-white/[0.04] text-foreground/80 border-white/10",
+  deposited: "bg-sky-400/10 text-sky-300 border-sky-400/25",
+  paid: "bg-emerald-400/10 text-emerald-300 border-emerald-400/25",
+  bounced: "bg-red-400/12 text-red-300 border-red-400/30",
+  cancelled: "bg-muted text-muted-foreground border-transparent line-through",
 };
 
 export function ChequeStatusBadge({ status }: { status: string }) {
@@ -22,10 +22,10 @@ export function ChequeStatusBadge({ status }: { status: string }) {
 }
 
 const paymentStyles: Record<string, string> = {
-  pending: "bg-secondary text-secondary-foreground",
-  partial: "bg-amber-100 text-amber-800 border-amber-200",
-  paid: "bg-emerald-100 text-emerald-800 border-emerald-200",
-  overdue: "bg-red-100 text-red-800 border-red-200",
+  pending: "bg-white/[0.04] text-foreground/80 border-white/10",
+  partial: "bg-amber-400/10 text-amber-300 border-amber-400/25",
+  paid: "bg-emerald-400/10 text-emerald-300 border-emerald-400/25",
+  overdue: "bg-red-400/12 text-red-300 border-red-400/30",
 };
 
 export function PaymentStatusBadge({

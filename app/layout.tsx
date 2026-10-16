@@ -1,17 +1,30 @@
-import type { Metadata } from "next";
-import { Vazirmatn } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import { Toaster } from "@/components/ui/sonner";
-import { AppSidebar } from "@/components/app-sidebar";
 import "./globals.css";
 
-const vazirmatn = Vazirmatn({
-  variable: "--font-sans",
-  subsets: ["arabic", "latin"],
+const vazirmatn = localFont({
+  src: "./fonts/Vazirmatn[wght].ttf",
+  variable: "--font-vazirmatn",
+  weight: "100 900",
+  display: "swap",
+});
+
+const markazi = localFont({
+  src: "./fonts/MarkaziText[wght].ttf",
+  variable: "--font-markazi",
+  weight: "400 700",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "مانده",
-  description: "مانده‌ی اقساط، چک‌ها و یادآورها با تقویم شمسی",
+  title: "قسطات",
+  description: "مدیریت اقساط، چک‌ها و یادآورها با تقویم شمسی",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0b1218",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({
@@ -23,17 +36,12 @@ export default function RootLayout({
     <html
       lang="fa"
       dir="rtl"
-      className={`${vazirmatn.variable} h-full antialiased`}
+      className={`dark ${vazirmatn.variable} ${markazi.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body className="min-h-full" suppressHydrationWarning>
-        <div className="flex min-h-screen">
-          <AppSidebar />
-          <main className="flex-1 px-4 py-6 md:px-8 md:py-8 max-w-6xl mx-auto w-full">
-            {children}
-          </main>
-        </div>
-        <Toaster richColors position="bottom-left" dir="rtl" />
+        {children}
+        <Toaster theme="dark" richColors position="bottom-left" dir="rtl" />
       </body>
     </html>
   );

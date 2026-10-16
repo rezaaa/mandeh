@@ -1,4 +1,4 @@
-import { BellRing, Info } from "lucide-react";
+import { BellRing, Info, NotebookPen } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -12,11 +12,11 @@ import Link from "next/link";
 export const dynamic = "force-dynamic";
 
 const kindMeta: Record<FeedItem["kind"], { label: string; dot: string }> = {
-  payment: { label: "قسط", dot: "bg-primary" },
-  cheque: { label: "چک", dot: "bg-sky-500" },
-  annual_fee: { label: "کارمزد سالانه", dot: "bg-amber-500" },
-  custom: { label: "یادآور", dot: "bg-violet-500" },
-  bounced: { label: "چک برگشتی", dot: "bg-red-600" },
+  payment: { label: "قسط", dot: "bg-teal-400 ring-teal-400/15" },
+  cheque: { label: "چک", dot: "bg-sky-400 ring-sky-400/15" },
+  annual_fee: { label: "کارمزد سالانه", dot: "bg-orange-400 ring-orange-400/15" },
+  custom: { label: "یادآور", dot: "bg-violet-400 ring-violet-400/15" },
+  bounced: { label: "چک برگشتی", dot: "bg-red-500 ring-red-500/20" },
 };
 
 function daysLabel(days: number) {
@@ -33,21 +33,21 @@ export default async function RemindersPage() {
   ]);
 
   return (
-    <div className="space-y-6 pb-20 md:pb-0">
-      <header className="flex flex-wrap items-center justify-between gap-4">
+    <div className="stagger space-y-8">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black tracking-tight">یادآورها</h1>
-          <p className="text-sm text-muted-foreground mt-1">
+          <h1 className="font-display text-5xl font-bold leading-tight">یادآورها</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
             سررسیدهای نزدیک، معوقات و یادآورهای سفارشی
           </p>
         </div>
         <ReminderForm />
       </header>
 
-      <Alert>
-        <Info />
-        <AlertTitle>یادآور خودکار</AlertTitle>
-        <AlertDescription>
+      <Alert className="rounded-2xl border-teal-400/20 bg-teal-400/[0.06] px-4 py-3.5">
+        <Info className="text-teal-300" />
+        <AlertTitle className="font-bold text-teal-50">یادآور خودکار</AlertTitle>
+        <AlertDescription className="leading-7">
           اقساط، چک‌ها و کارمزدهای سالانه از ۷ روز قبل از سررسید (و در بازه‌های
           ۱، ۳ و ۷ روز) این‌جا و در داشبورد نمایش داده می‌شوند. موارد معوق و
           چک‌های برگشتی تا زمان تعیین تکلیف باقی می‌مانند.
@@ -57,14 +57,16 @@ export default async function RemindersPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <BellRing className="size-4" />
+            <CardTitle className="flex items-center gap-2.5 text-2xl font-bold">
+              <span className="grid size-8 place-items-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/20">
+                <BellRing className="size-4" />
+              </span>
               سررسیدهای فعال
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-1">
+          <CardContent className="space-y-0.5">
             {feed.length === 0 ? (
-              <p className="text-sm text-muted-foreground py-6 text-center">
+              <p className="py-10 text-center text-sm text-muted-foreground">
                 فعلاً همه‌چیز آرام است ✨
               </p>
             ) : (
@@ -72,11 +74,11 @@ export default async function RemindersPage() {
                 <Link
                   key={i}
                   href={item.href}
-                  className="flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-muted/60"
+                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-white/[0.035]"
                 >
                   <span
                     className={cn(
-                      "size-2.5 rounded-full shrink-0",
+                      "size-2 shrink-0 rounded-full ring-4",
                       kindMeta[item.kind].dot,
                     )}
                   />
@@ -96,12 +98,12 @@ export default async function RemindersPage() {
                     className={cn(
                       "shrink-0",
                       item.days < 0
-                        ? "bg-red-100 text-red-800 border-red-200"
+                        ? "border-red-400/30 bg-red-400/12 text-red-300"
                         : item.days <= 1
-                          ? "bg-amber-100 text-amber-800 border-amber-200"
+                          ? "border-amber-400/25 bg-amber-400/10 text-amber-300"
                           : item.days <= 3
-                            ? "bg-secondary"
-                            : "bg-muted text-muted-foreground",
+                            ? "border-white/10 bg-white/[0.06] text-foreground/80"
+                            : "border-transparent bg-muted text-muted-foreground",
                     )}
                   >
                     {daysLabel(item.days)}
@@ -114,11 +116,16 @@ export default async function RemindersPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>یادآورهای سفارشی</CardTitle>
+            <CardTitle className="flex items-center gap-2.5 text-2xl font-bold">
+              <span className="grid size-8 place-items-center rounded-lg bg-violet-400/10 text-violet-300 ring-1 ring-violet-400/20">
+                <NotebookPen className="size-4" />
+              </span>
+              یادآورهای سفارشی
+            </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-1">
+          <CardContent className="space-y-2">
             {custom.length === 0 ? (
-              <p className="text-sm text-muted-foreground py-6 text-center">
+              <p className="py-10 text-center text-sm text-muted-foreground">
                 یادآور سفارشی ندارید.
               </p>
             ) : (
@@ -126,7 +133,7 @@ export default async function RemindersPage() {
                 <div
                   key={r.id}
                   className={cn(
-                    "flex items-center gap-3 rounded-lg px-3 py-2.5 border",
+                    "flex items-center gap-3 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2.5",
                     r.done && "opacity-50",
                   )}
                 >

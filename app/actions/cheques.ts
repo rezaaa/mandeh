@@ -1,4 +1,5 @@
 "use server";
+import { requireAuth } from "@/lib/auth";
 
 import { db } from "@/db";
 import { cheques, chequeLinks, payments } from "@/db/schema";
@@ -14,6 +15,7 @@ const CHEQUE_STATUSES = ["pending", "deposited", "paid", "bounced", "cancelled"]
 type ChequeStatus = (typeof CHEQUE_STATUSES)[number];
 
 export async function createCheque(formData: FormData) {
+  await requireAuth();
   const chequeNumber = String(formData.get("chequeNumber") ?? "").trim();
   const amount = parseMoney(String(formData.get("amount") ?? ""));
   const bankName = String(formData.get("bankName") ?? "").trim();
@@ -52,6 +54,7 @@ export async function createCheque(formData: FormData) {
  * installment payments in full.
  */
 export async function updateChequeStatus(chequeId: number, status: string) {
+  await requireAuth();
   if (!CHEQUE_STATUSES.includes(status as ChequeStatus))
     return { error: "وضعیت نامعتبر است" };
 
@@ -86,6 +89,7 @@ export async function updateChequeStatus(chequeId: number, status: string) {
 export async function deleteCheque(
   chequeId: number,
 ): Promise<{ ok?: boolean; error?: string }> {
+  await requireAuth();
   await db.delete(cheques).where(eq(cheques.id, chequeId));
   revalidateAll();
   return { ok: true };
@@ -96,6 +100,7 @@ export async function setChequeLinks(
   chequeId: number,
   paymentIds: number[],
 ): Promise<{ ok?: boolean; error?: string }> {
+  await requireAuth();
   await db.delete(chequeLinks).where(eq(chequeLinks.chequeId, chequeId));
   if (paymentIds.length) {
     await db

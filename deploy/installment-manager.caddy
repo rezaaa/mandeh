@@ -1,0 +1,12 @@
+http://ghestat.rezamahmoudi.ir {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8890 {
+		header_up X-Forwarded-Proto https
+	}
+
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+	}
+}

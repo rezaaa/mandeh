@@ -66,7 +66,7 @@ export function PaymentActions({ payment }: { payment: PaymentRow }) {
           disabled={pending}
           onClick={() => run(() => recordPayment(payment.id), "پرداخت ثبت شد")}
         >
-          <CheckCircle2 className="text-emerald-600" />
+          <CheckCircle2 className="text-emerald-400" />
           پرداخت کامل
         </Button>
       )}

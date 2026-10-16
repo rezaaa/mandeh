@@ -41,13 +41,13 @@ export default async function ChequesPage() {
     .reduce((s, c) => s + c.amount, 0);
 
   return (
-    <div className="space-y-6 pb-20 md:pb-0">
-      <header className="flex flex-wrap items-center justify-between gap-4">
+    <div className="stagger space-y-8">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black tracking-tight">چک‌ها</h1>
-          <p className="text-sm text-muted-foreground mt-1">
+          <h1 className="font-display text-5xl font-bold leading-tight">چک‌ها</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
             {toFaDigits(cheques.length)} برگ چک · در جریان:{" "}
-            <span className="font-bold text-foreground tabular-fa">
+            <span className="font-bold text-primary tabular-fa">
               {formatMoney(openTotal)}
             </span>
           </p>
@@ -56,28 +56,30 @@ export default async function ChequesPage() {
       </header>
 
       {cheques.length === 0 ? (
-        <Card className="border-dashed">
-          <CardContent className="py-16 text-center space-y-3">
-            <Banknote className="size-10 mx-auto text-muted-foreground/50" />
-            <p className="font-bold">هنوز چکی ثبت نکرده‌اید</p>
+        <Card className="border border-dashed border-white/15 bg-transparent ring-0">
+          <CardContent className="space-y-3 py-16 text-center">
+            <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-sky-400/10 text-sky-300 ring-1 ring-sky-400/20">
+              <Banknote className="size-6" />
+            </span>
+            <p className="font-display text-2xl font-bold">هنوز چکی ثبت نکرده‌اید</p>
             <p className="text-sm text-muted-foreground">
               چک می‌تواند مستقل باشد یا به یک یا چند قسط متصل شود.
             </p>
           </CardContent>
         </Card>
       ) : (
-        <Card>
-          <CardContent className="pt-2 overflow-x-auto">
+        <Card className="py-2">
+          <CardContent className="overflow-x-auto px-2 md:px-3">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="text-right">چک</TableHead>
-                  <TableHead className="text-right">در وجه</TableHead>
-                  <TableHead className="text-right">مبلغ</TableHead>
-                  <TableHead className="text-right">سررسید</TableHead>
-                  <TableHead className="text-right">وضعیت</TableHead>
-                  <TableHead className="text-right">اتصال</TableHead>
-                  <TableHead className="text-left">عملیات</TableHead>
+                  <TableHead className="text-right text-xs text-muted-foreground">چک</TableHead>
+                  <TableHead className="text-right text-xs text-muted-foreground">در وجه</TableHead>
+                  <TableHead className="text-right text-xs text-muted-foreground">مبلغ</TableHead>
+                  <TableHead className="text-right text-xs text-muted-foreground">سررسید</TableHead>
+                  <TableHead className="text-right text-xs text-muted-foreground">وضعیت</TableHead>
+                  <TableHead className="text-right text-xs text-muted-foreground">اتصال</TableHead>
+                  <TableHead className="text-left text-xs text-muted-foreground">عملیات</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -88,14 +90,14 @@ export default async function ChequesPage() {
                       key={c.id}
                       className={
                         c.status === "bounced" || overdue
-                          ? "bg-red-50/60"
-                          : undefined
+                          ? "bg-red-500/[0.06] hover:bg-red-500/10"
+                          : "hover:bg-white/[0.03]"
                       }
                     >
                       <TableCell>
                         <div className="flex items-center gap-3">
-                          <span className="grid size-9 place-items-center rounded-md border bg-muted/50 shrink-0">
-                            <Banknote className="size-4 text-muted-foreground" />
+                          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-sky-400/10 text-sky-300 ring-1 ring-sky-400/20">
+                            <Banknote className="size-4" />
                           </span>
                           <span>
                             <span className="block font-medium">
@@ -116,7 +118,7 @@ export default async function ChequesPage() {
                         {overdue && (
                           <Badge
                             variant="outline"
-                            className="ms-2 bg-red-100 text-red-800 border-red-200"
+                            className="ms-2 border-red-400/30 bg-red-400/12 text-red-300"
                           >
                             معوق
                           </Badge>

@@ -1,4 +1,5 @@
 import "server-only";
+import { requireAuth } from "@/lib/auth";
 import { db } from "@/db";
 import {
   payments,
@@ -50,6 +51,7 @@ export type MonthSlice = {
 };
 
 export async function getDashboardData() {
+  await requireAuth();
   const today = todayISO();
   const { jy, jm } = todayJalali();
   const { start, end } = jMonthRange(jy, jm);
@@ -181,6 +183,7 @@ export type CalendarItem =
   | { kind: "reminder"; reminder: CustomReminder };
 
 export async function getMonthItems(jy: number, jm: number) {
+  await requireAuth();
   const { start, end } = jMonthRange(jy, jm);
   const [monthPayments, monthCheques, monthReminders] = await Promise.all([
     db.query.payments.findMany({
@@ -213,6 +216,7 @@ export async function getMonthItems(jy: number, jm: number) {
 }
 
 export async function getPlans() {
+  await requireAuth();
   return db.query.plans.findMany({
     with: { payments: { orderBy: asc(payments.dueDate) } },
     orderBy: (t, { desc }) => desc(t.createdAt),
@@ -220,6 +224,7 @@ export async function getPlans() {
 }
 
 export async function getPlan(id: number) {
+  await requireAuth();
   return db.query.plans.findFirst({
     where: (t, { eq: e }) => e(t.id, id),
     with: {
@@ -232,6 +237,7 @@ export async function getPlan(id: number) {
 }
 
 export async function getCheques() {
+  await requireAuth();
   return db.query.cheques.findMany({
     with: {
       chequeLinks: {
@@ -243,6 +249,7 @@ export async function getCheques() {
 }
 
 export async function getOpenPayments() {
+  await requireAuth();
   return db.query.payments.findMany({
     where: ne(payments.status, "paid"),
     with: { plan: true },
@@ -251,6 +258,7 @@ export async function getOpenPayments() {
 }
 
 export async function getCustomReminders() {
+  await requireAuth();
   return db.query.customReminders.findMany({
     orderBy: [asc(customReminders.done), asc(customReminders.dueDate)],
   });
@@ -267,6 +275,7 @@ export type FeedItem = {
 
 /** Reminder feed: overdue + due within 7 days + bounced cheque follow-ups. */
 export async function getReminderFeed(): Promise<FeedItem[]> {
+  await requireAuth();
   const today = todayISO();
   const horizon = addDaysISO(today, 7);
 
