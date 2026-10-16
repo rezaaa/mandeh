@@ -250,6 +250,10 @@ export async function getCheques() {
 
 export async function getOpenPayments() {
   await requireAuth();
+  return queryOpenPayments();
+}
+
+function queryOpenPayments() {
   return db.query.payments.findMany({
     where: ne(payments.status, "paid"),
     with: { plan: true },
@@ -276,11 +280,18 @@ export type FeedItem = {
 /** Reminder feed: overdue + due within 7 days + bounced cheque follow-ups. */
 export async function getReminderFeed(): Promise<FeedItem[]> {
   await requireAuth();
-  const today = todayISO();
+  return buildReminderFeed();
+}
+
+/**
+ * Same feed without the auth check, for server-side jobs (daily push digest)
+ * that run outside a request. Never expose this directly to a route.
+ */
+export async function buildReminderFeed(today: string = todayISO()): Promise<FeedItem[]> {
   const horizon = addDaysISO(today, 7);
 
   const [openPayments, openCheques, reminders] = await Promise.all([
-    getOpenPayments(),
+    queryOpenPayments(),
     db.query.cheques.findMany({
       where: notInArray(cheques.status, ["paid", "cancelled"]),
       orderBy: asc(cheques.dueDate),

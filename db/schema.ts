@@ -60,6 +60,24 @@ export const customReminders = sqliteTable("custom_reminders", {
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
 });
 
+export const pushSubscriptions = sqliteTable("push_subscriptions", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  endpoint: text("endpoint").notNull(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  userAgent: text("user_agent"),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
+  lastSentAt: integer("last_sent_at", { mode: "timestamp_ms" }),
+  lastError: text("last_error"),
+}, (t) => [uniqueIndex("push_subscriptions_endpoint_unique").on(t.endpoint)]);
+
+/** Small key/value store for server-side state (e.g. last daily push date). */
+export const appState = sqliteTable("app_state", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
+});
+
 export const plansRelations = relations(plans, ({ many }) => ({ payments: many(payments) }));
 export const paymentsRelations = relations(payments, ({ one, many }) => ({
   plan: one(plans, { fields: [payments.planId], references: [plans.id] }),
@@ -76,3 +94,4 @@ export type Payment = typeof payments.$inferSelect;
 export type Cheque = typeof cheques.$inferSelect;
 export type ChequeLink = typeof chequeLinks.$inferSelect;
 export type CustomReminder = typeof customReminders.$inferSelect;
+export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;

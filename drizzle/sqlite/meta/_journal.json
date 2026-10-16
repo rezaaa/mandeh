@@ -8,6 +8,13 @@
       "when": 1792176248476,
       "tag": "0000_chief_starhawk",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1792182452995,
+      "tag": "0001_push_subscriptions",
+      "breakpoints": true
     }
   ]
 }

@@ -3,7 +3,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { ReminderForm, ReminderRowActions } from "@/components/reminder-form";
+import { PushSettings } from "@/components/push-settings";
 import { getCustomReminders, getReminderFeed, type FeedItem } from "@/lib/data";
+import { getPushConfig, getPushHour } from "@/lib/push";
 import { formatMoney, toFaDigits } from "@/lib/format";
 import { formatJDate } from "@/lib/jalali";
 import { cn } from "@/lib/utils";
@@ -53,6 +55,8 @@ export default async function RemindersPage() {
           چک‌های برگشتی تا زمان تعیین تکلیف باقی می‌مانند.
         </AlertDescription>
       </Alert>
+
+      <PushSettings publicKey={getPushConfig()?.publicKey ?? null} sendHour={getPushHour()} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
