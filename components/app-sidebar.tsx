@@ -8,6 +8,7 @@ import {
   Coins,
   Banknote,
   BellRing,
+  Gem,
   LogOut,
 } from "lucide-react";
 import { logout } from "@/app/actions/auth";
@@ -40,6 +41,7 @@ const items = [
   { href: "/plans", label: "اقساط", icon: Coins },
   { href: "/cheques", label: "چک‌ها", icon: Banknote },
   { href: "/reminders", label: "یادآورها", icon: BellRing },
+  { href: "/assets", label: "دارایی‌ها", icon: Gem },
 ];
 
 export function AppSidebar() {

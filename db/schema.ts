@@ -1,5 +1,5 @@
 import { relations, sql } from "drizzle-orm";
-import { integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const plans = sqliteTable("plans", {
   id: integer("id").primaryKey({ autoIncrement: true }),
@@ -71,6 +71,55 @@ export const pushSubscriptions = sqliteTable("push_subscriptions", {
   lastError: text("last_error"),
 }, (t) => [uniqueIndex("push_subscriptions_endpoint_unique").on(t.endpoint)]);
 
+export const ASSET_KINDS = ["gold", "btc", "usdt"] as const;
+export const GOLD_FORMS = [
+  "melted",
+  "jewelry",
+  "coin_emami",
+  "coin_bahar",
+  "coin_nim",
+  "coin_rob",
+  "coin_gerami",
+] as const;
+
+/** A holding: gold (melted / jewelry / coins), Bitcoin or Tether. */
+export const assets = sqliteTable("assets", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  kind: text("kind", { enum: ASSET_KINDS }).notNull(),
+  goldForm: text("gold_form", { enum: GOLD_FORMS }),
+  title: text("title").notNull(),
+  // grams for melted/jewelry, piece count for coins, coin amount for BTC/USDT
+  quantity: real("quantity").notNull(),
+  // gold purity for melted/jewelry (18, 21, 24 ...); null for coins and crypto
+  karat: integer("karat"),
+  // Optional total cost in Toman, for profit/loss
+  purchasePrice: integer("purchase_price"),
+  purchaseDate: text("purchase_date"), // Gregorian ISO date
+  notes: text("notes"),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
+});
+
+export const PRICE_SYMBOLS = [
+  "gold18",
+  "coin_emami",
+  "coin_bahar",
+  "coin_nim",
+  "coin_rob",
+  "coin_gerami",
+  "btc",
+  "usdt",
+] as const;
+
+/** One Toman price per symbol per Tehran day; feeds the asset charts. */
+export const priceSnapshots = sqliteTable("price_snapshots", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  symbol: text("symbol", { enum: PRICE_SYMBOLS }).notNull(),
+  date: text("date").notNull(), // Gregorian ISO date (Tehran)
+  price: integer("price").notNull(),
+  source: text("source").notNull(),
+  fetchedAt: integer("fetched_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
+}, (t) => [uniqueIndex("price_snapshots_symbol_date_unique").on(t.symbol, t.date)]);
+
 /** Small key/value store for server-side state (e.g. last daily push date). */
 export const appState = sqliteTable("app_state", {
   key: text("key").primaryKey(),
@@ -95,3 +144,8 @@ export type Cheque = typeof cheques.$inferSelect;
 export type ChequeLink = typeof chequeLinks.$inferSelect;
 export type CustomReminder = typeof customReminders.$inferSelect;
 export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
+export type Asset = typeof assets.$inferSelect;
+export type PriceSnapshot = typeof priceSnapshots.$inferSelect;
+export type AssetKind = (typeof ASSET_KINDS)[number];
+export type GoldForm = (typeof GOLD_FORMS)[number];
+export type PriceSymbol = (typeof PRICE_SYMBOLS)[number];
